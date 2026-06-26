@@ -2,7 +2,7 @@
 
 **A cross-family adversarial build pipeline for [Claude Code](https://claude.com/claude-code) — a single skill that composes other skills.**
 
-`/triangulated-build` runs *one* work item through a build ceremony where **three independent model families** participate, so that **no single model is both the sole author and the sole judge of its own work.** Opus orchestrates and synthesizes; a second family authors the plan and the code; and a panel of Claude personas, Codex, and a same-author-family reviewer cross-check at the planning and code gates. A closing retrospective scores the run and tunes the pipeline itself.
+`/triangulated-build` runs *one* work item through a build ceremony where **three independent model families** participate, so that **no single model is both the sole author and the sole judge of its own work.** Opus orchestrates and synthesizes; Fable 5 authors the plan and the code; and a panel of Claude personas, Codex, and a Fable reviewer cross-check at the planning and code gates. A closing retrospective scores the run and tunes the pipeline itself.
 
 It is **manual-invocation only** — a heavyweight ceremony you opt into deliberately for risky changes, not a default for every commit.
 
@@ -33,10 +33,10 @@ That's the synergy this skill is built to capture. Cross-family adversarial revi
 | Engine | Role |
 |---|---|
 | **Opus** (the session) | **Orchestrator + synthesizer.** Runs the ceremony, owns the worktree and verification, and combines every review's findings into one decision. Never the sole author. |
-| **Author family** | **Author / worker.** Writes the plan document, implements the code in an isolated worktree, applies the agreed fixes — as `Agent(...)` worker subagents. |
-| **Claude personas + Codex + author-family reviewer** | **Reviewers** at both gates — `/ce-doc-review` and `/ce-code-review` (Claude personas), a Codex pass (code gate only), and a same-family reviewer told to *fact-check against the real files*. |
+| **Fable 5** | **Author / worker.** Writes the plan document, implements the code in an isolated worktree, applies the agreed fixes — as `Agent(model:"fable")` worker subagents. |
+| **Claude personas + Codex + Fable reviewer** | **Reviewers** at both gates — `/ce-doc-review` and `/ce-code-review` (Claude personas), a Codex pass, and a Fable reviewer told to *fact-check against the real files*. |
 
-**The locked mechanic:** the session model stays Opus the entire time — there's no `/model` toggling, because that would make the orchestrator itself the author and collapse the role separation. The author family shows up *only* as model-pinned subagents.
+**The locked mechanic:** the session model stays Opus the entire time — there's no `/model` toggling, because that would make the orchestrator itself the author and collapse the role separation. Fable shows up *only* as model-pinned subagents.
 
 ## The pipeline at a glance
 
@@ -45,15 +45,14 @@ Each work item gets its own worktree and its own PR:
 ```
 1. Worktree + declare tier (FULL / TRIMMED)
 2. Brainstorm        — /ce-brainstorm (only if scope is genuinely open)
-3. Plan              — author family writes the plan document
-4. Plan review  ×2   — /ce-doc-review (Claude) + author-family grounded reviewer
-                       (Codex is NOT used at the plan gate)
-5. Synthesize        — Opus merges findings → author family fixes the plan
+3. Plan              — Fable writes the plan document
+4. Plan review  ×3   — /ce-doc-review (Claude) + Codex + Fable grounded reviewer
+5. Synthesize        — Opus merges findings → Fable fixes the plan
                        → note the feature's load-bearing invariant(s)
-6. Work              — author family implements in the worktree; Opus verifies
-7. Code review  ×3   — /ce-code-review (Claude) + Codex (job-API) + author-family
+6. Work              — Fable implements in the worktree; Opus verifies
+7. Code review  ×3   — /ce-code-review (Claude) + Codex (job-API) + Fable
                        reviewer, in parallel; invariants become Codex's focus text
-8. Synthesize + ship — Opus merges → author family fixes → re-verify → PR → merge
+8. Synthesize + ship — Opus merges → Fable fixes → re-verify → PR → merge
 9. Retrospective     — score each engine's unique catches, tune the skill, log it
 ```
 
